@@ -3,16 +3,20 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
-  SafeAreaView,
   StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
-import {getUserProfile, UserProfile} from '../services/userService';
+import {AuthUser, getStoredSession, logout} from '../services/authService';
+import {
+  generateMyActivityReport,
+  shareMyActivityReport,
+} from '../services/activityReportService';
 
 type RootStackParamList = {
   Home: undefined;
@@ -26,16 +30,22 @@ type RootStackParamList = {
 type Props = NativeStackScreenProps<RootStackParamList, 'Profile'>;
 
 const ProfileScreen = ({navigation}: Props) => {
-  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profile, setProfile] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [generatingReport, setGeneratingReport] = useState(false);
+  const [sharingReport, setSharingReport] = useState(false);
+  const [reportFilePath, setReportFilePath] = useState<string | null>(null);
+  const [reportMessage, setReportMessage] = useState('');
+  const [reportMessageIsError, setReportMessageIsError] = useState(false);
 
   const loadProfile = async () => {
     setLoading(true);
     setError(false);
 
     try {
-      setProfile(await getUserProfile(1));
+      const session = await getStoredSession();
+      setProfile(session?.user ?? null);
     } catch (loadError) {
       console.error('Profile screen error:', loadError);
       setError(true);
@@ -54,14 +64,62 @@ const ProfileScreen = ({navigation}: Props) => {
       {
         text: 'Logout',
         style: 'destructive',
-        onPress: () => {
-          navigation.reset({
-            index: 0,
-            routes: [{name: 'Login'}],
-          });
+        onPress: async () => {
+          try {
+            await logout();
+            navigation.reset({
+              index: 0,
+              routes: [{name: 'Login'}],
+            });
+          } catch {
+            Alert.alert(
+              'Logout failed',
+              'Your session could not be cleared. Please try again.',
+            );
+          }
         },
       },
     ]);
+  };
+
+  const handleGenerateReport = async () => {
+    setGeneratingReport(true);
+    setReportMessage('');
+    setReportMessageIsError(false);
+    try {
+      const report = await generateMyActivityReport();
+      setReportFilePath(report.filePath);
+      setReportMessage(`Report saved to ${report.savedLocation}.`);
+    } catch (reportError) {
+      setReportMessage(
+        reportError instanceof Error
+          ? reportError.message
+          : 'Could not generate your report. Please try again.',
+      );
+      setReportMessageIsError(true);
+    } finally {
+      setGeneratingReport(false);
+    }
+  };
+
+  const handleShareReport = async () => {
+    if (!reportFilePath) {
+      return;
+    }
+
+    setSharingReport(true);
+    try {
+      await shareMyActivityReport(reportFilePath);
+    } catch (shareError) {
+      setReportMessage(
+        shareError instanceof Error
+          ? `Could not open the report: ${shareError.message}`
+          : 'Could not open the report. Please try again.',
+      );
+      setReportMessageIsError(true);
+    } finally {
+      setSharingReport(false);
+    }
   };
 
   return (
@@ -105,6 +163,55 @@ const ProfileScreen = ({navigation}: Props) => {
             </View>
             <Text style={styles.name}>{profile.name}</Text>
             <Text style={styles.email}>{profile.email}</Text>
+          </View>
+
+          <View className="mt-4 rounded-[14px] bg-white p-4">
+            <Text className="mb-1 text-[19px] font-bold text-[#222222]">
+              My Activity Report
+            </Text>
+            <Text className="mb-3 text-[14px] leading-[21px] text-[#777777]">
+              Generate a PDF with your account details and activity summary.
+            </Text>
+            <TouchableOpacity
+              className={`min-h-12 flex-row items-center justify-center rounded-[10px] bg-[#E67E22] px-4 ${generatingReport ? 'opacity-60' : ''}`}
+              accessibilityRole="button"
+              accessibilityLabel="Generate My Report (PDF)"
+              disabled={generatingReport}
+              onPress={handleGenerateReport}>
+              {generatingReport && (
+                <ActivityIndicator
+                  className="mr-2"
+                  size="small"
+                  color="#FFFFFF"
+                />
+              )}
+              <Text className="text-center text-[15px] font-bold text-white">
+                {generatingReport
+                  ? 'Generating report...'
+                  : 'Generate My Report (PDF)'}
+              </Text>
+            </TouchableOpacity>
+            {reportMessage ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                className={`mt-3 text-[14px] leading-[20px] ${
+                  reportMessageIsError ? 'text-[#B3261E]' : 'text-[#1C6B3C]'
+                }`}>
+                {reportMessage}
+              </Text>
+            ) : null}
+            {reportFilePath ? (
+              <TouchableOpacity
+                className={`mt-2 min-h-11 items-center justify-center rounded-[10px] bg-[#FFF0E5] px-3 ${sharingReport ? 'opacity-60' : ''}`}
+                accessibilityRole="button"
+                accessibilityLabel="Open or share PDF"
+                disabled={sharingReport}
+                onPress={handleShareReport}>
+                <Text className="text-[14px] font-bold text-[#D35400]">
+                  {sharingReport ? 'Opening report...' : 'Open or share PDF'}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
 
           <View style={styles.options}>

@@ -7,6 +7,7 @@ const userRoutes = require('./routes/userRoutes');
 const assistantRoutes = require('./routes/assistantRoutes');
 const reservationRoutes = require('./routes/reservationRoutes');
 const graphqlRoutes = require('./routes/graphqlRoutes');
+const activityReportRoutes = require('./routes/activityReportRoutes');
 const authenticateToken = require('./middleware/authMiddleware');
 
 const app = express();
@@ -63,6 +64,7 @@ app.use('/api/restaurants', restaurantRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/assistant', assistantRoutes);
 app.use('/api/reservations', reservationRoutes);
+app.use('/api/reports', activityReportRoutes);
 app.use('/graphql', graphqlRoutes);
 
 const PORT = 5000;

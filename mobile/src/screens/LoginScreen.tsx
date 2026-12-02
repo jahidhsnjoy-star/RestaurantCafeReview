@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
+import {login} from '../services/authService';
 
 type RootStackParamList = {
   Login: undefined;
@@ -25,8 +26,13 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 const LoginScreen = ({navigation}: Props) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
+    if (submitting) {
+      return;
+    }
+
     if (!email.trim() || !password) {
       Alert.alert(
         'Missing Information',
@@ -35,7 +41,18 @@ const LoginScreen = ({navigation}: Props) => {
       return;
     }
 
-    navigation.replace('Home');
+    setSubmitting(true);
+    try {
+      await login(email.trim(), password);
+      navigation.replace('Home');
+    } catch (error) {
+      Alert.alert(
+        'Login failed',
+        error instanceof Error ? error.message : 'Please try again.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -78,9 +95,10 @@ const LoginScreen = ({navigation}: Props) => {
 
         <TouchableOpacity
           style={styles.loginButton}
+          disabled={submitting}
           onPress={handleLogin}>
           <Text style={styles.loginButtonText}>
-            Login
+            {submitting ? 'Signing in...' : 'Login'}
           </Text>
         </TouchableOpacity>
 

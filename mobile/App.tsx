@@ -1,5 +1,9 @@
-import React from 'react';
-import {NavigationContainer} from '@react-navigation/native';
+import React, {useEffect} from 'react';
+import './global.css';
+import {
+  createNavigationContainerRef,
+  NavigationContainer,
+} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 
@@ -13,13 +17,28 @@ import EditReviewScreen from './src/screens/EditReviewScreen';
 import FavoritesScreen from './src/screens/FavoritesScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import AssistantScreen from './src/screens/AssistantScreen';
+import {setSessionExpiredHandler} from './src/services/authService';
 
 const Stack = createNativeStackNavigator();
+const navigationRef = createNavigationContainerRef();
 
 const App = () => {
+  useEffect(() => {
+    setSessionExpiredHandler(() => {
+      if (navigationRef.isReady()) {
+        navigationRef.reset({
+          index: 0,
+          routes: [{name: 'Login'}],
+        });
+      }
+    });
+
+    return () => setSessionExpiredHandler(null);
+  }, []);
+
   return (
     <SafeAreaProvider>
-      <NavigationContainer>
+      <NavigationContainer ref={navigationRef}>
 
       <Stack.Navigator
         initialRouteName="Splash"

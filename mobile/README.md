@@ -95,3 +95,9 @@ To learn more about React Native, take a look at the following resources:
 - [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
 - [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
 - [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+
+## My Activity Report
+
+Sign in and open **Profile → My Activity Report** to generate a personal PDF. The authenticated endpoint is `GET /api/reports/me`; it uses the signed-in user's JWT and does not accept a user ID. On Android, the report is saved under `Downloads/RC-Review`. Tap **Open or share PDF** to open a PDF viewer or share it.
+
+For a physical Android device, connect USB debugging, start the API with `cd server && node server.js`, then run `cd mobile && npm run android:usb`. Sign in, generate the report from Profile, and confirm the PDF appears in `Downloads/RC-Review`.

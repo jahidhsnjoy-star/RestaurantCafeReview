@@ -7,10 +7,12 @@ import {
 } from 'react-native';
 
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
+import {getStoredSession} from '../services/authService';
 
 type RootStackParamList = {
   Splash: undefined;
   Login: undefined;
+  Home: undefined;
 };
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
@@ -19,7 +21,9 @@ const SplashScreen = ({navigation}: Props) => {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      navigation.replace('Login');
+      getStoredSession()
+        .then(session => navigation.replace(session ? 'Home' : 'Login'))
+        .catch(() => navigation.replace('Login'));
     }, 3000);
 
     return () => clearTimeout(timer);
